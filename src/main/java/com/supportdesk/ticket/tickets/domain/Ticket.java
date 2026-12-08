@@ -29,6 +29,9 @@ public class Ticket {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Version
+    private long version;
+
     protected Ticket() {
         // required by JPA
     }
@@ -49,6 +52,22 @@ public class Ticket {
             throw new IllegalArgumentException("title must not be blank");
         }
         return new Ticket(title.strip(), description, priority, now);
+    }
+
+    public void changeStatus(TicketStatus next) {
+        if (!canMoveTo(next)) {
+            throw new InvalidStatusTransitionException(status, next);
+        }
+        this.status = next;
+    }
+
+    public boolean canMoveTo(TicketStatus next) {
+        return switch (status) {
+            case OPEN        -> next == TicketStatus.IN_PROGRESS || next == TicketStatus.CLOSED;
+            case IN_PROGRESS -> next == TicketStatus.RESOLVED || next == TicketStatus.OPEN;
+            case RESOLVED    -> next == TicketStatus.CLOSED || next == TicketStatus.IN_PROGRESS;
+            case CLOSED      -> false;
+        };
     }
 
     public Long getId() { return id; }

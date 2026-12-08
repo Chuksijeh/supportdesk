@@ -55,4 +55,14 @@ class TicketServiceTest {
                 .isInstanceOf(TicketNotFoundException.class)
                 .hasMessageContaining("42");
     }
+
+    @Test
+    void changeStatusMovesTheTicket() {
+        var existing = Ticket.open("Printer", null, TicketPriority.LOW, NOW);
+        when(repository.findById(1L)).thenReturn(Optional.of(existing));
+
+        var result = service.changeStatus(1L, TicketStatus.IN_PROGRESS);
+
+        assertThat(result.getStatus()).isEqualTo(TicketStatus.IN_PROGRESS);
+    }
 }

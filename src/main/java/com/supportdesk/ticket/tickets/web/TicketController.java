@@ -32,4 +32,9 @@ class TicketController {
     TicketResponse get(@PathVariable Long id) {
         return TicketResponse.from(tickets.getById(id));
     }
+
+    @PatchMapping("/{id}/status")
+    TicketResponse changeStatus(@PathVariable Long id, @Valid @RequestBody ChangeStatusRequest request) {
+        return TicketResponse.from(tickets.changeStatus(id, request.status()));
+    }
 }
