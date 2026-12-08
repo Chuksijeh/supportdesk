@@ -35,3 +35,8 @@ out/
 
 ### VS Code ###
 .vscode/
+
+.git
+build
+docs
+docker-compose.yml
