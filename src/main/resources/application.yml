@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: ticket-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/tickets
+    username: supportdesk
+    password: supportdesk
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
