@@ -56,4 +56,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setTitle("Concurrent modification");
         return problem;
     }
+
+    @ExceptionHandler(InvalidSortException.class)
+    ProblemDetail handleInvalidSort(InvalidSortException ex) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setTitle("Invalid sort");
+        return problem;
+    }
 }
