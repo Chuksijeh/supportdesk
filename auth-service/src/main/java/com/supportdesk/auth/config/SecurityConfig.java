@@ -24,7 +24,7 @@ class SecurityConfig {
                 .csrf(csrf -> csrf.disable())   // stateless API, no cookies or browser sessions
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/register", "/actuator/health/**").permitAll()
+                        .requestMatchers("/auth/register", "/auth/login", "/.well-known/jwks.json", "/actuator/health/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
         return http.build();

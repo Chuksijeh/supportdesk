@@ -19,3 +19,8 @@ management:
     health:
       probes:
         enabled: true
+
+supportdesk:
+  jwt:
+    issuer: http://localhost:8081
+    access-token-ttl: 15m
