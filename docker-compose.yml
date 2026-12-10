@@ -27,6 +27,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tickets
       SPRING_DATASOURCE_USERNAME: supportdesk
       SPRING_DATASOURCE_PASSWORD: supportdesk
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://auth-service:8081/.well-known/jwks.json
     ports:
       - "8080:8080"
 

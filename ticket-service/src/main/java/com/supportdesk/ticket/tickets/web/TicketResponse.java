@@ -5,6 +5,7 @@ import com.supportdesk.ticket.tickets.domain.TicketPriority;
 import com.supportdesk.ticket.tickets.domain.TicketStatus;
 
 import java.time.Instant;
+import java.util.UUID;
 
 public record TicketResponse(
         Long id,
@@ -12,6 +13,7 @@ public record TicketResponse(
         String description,
         TicketStatus status,
         TicketPriority priority,
+        UUID reporterId,
         Instant createdAt
 ) {
     public static TicketResponse from(Ticket ticket) {
@@ -21,6 +23,7 @@ public record TicketResponse(
                 ticket.getDescription(),
                 ticket.getStatus(),
                 ticket.getPriority(),
+                ticket.getReporterId(),
                 ticket.getCreatedAt());
     }
 }

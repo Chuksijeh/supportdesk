@@ -1,5 +1,6 @@
 package com.supportdesk.ticket.tickets.web;
 
+import com.supportdesk.ticket.tickets.application.OperationNotAllowedException;
 import com.supportdesk.ticket.tickets.application.TicketNotFoundException;
 import com.supportdesk.ticket.tickets.domain.InvalidStatusTransitionException;
 import org.springframework.http.HttpHeaders;
@@ -61,6 +62,13 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleInvalidSort(InvalidSortException ex) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
         problem.setTitle("Invalid sort");
+        return problem;
+    }
+
+    @ExceptionHandler(OperationNotAllowedException.class)
+    ProblemDetail handleNotAllowed(OperationNotAllowedException ex) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        problem.setTitle("Operation not allowed");
         return problem;
     }
 }

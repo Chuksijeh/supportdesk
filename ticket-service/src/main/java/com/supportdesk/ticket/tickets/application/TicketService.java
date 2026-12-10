@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.UUID;
 
 @Service
 public class TicketService {
@@ -25,19 +26,37 @@ public class TicketService {
     }
 
     @Transactional
-    public Ticket open(OpenTicketCommand command) {
-        var ticket = Ticket.open(
-                command.title(), command.description(), command.priority(), clock.instant());
+    public Ticket open(OpenTicketCommand command, Requester requester) {
+        var ticket = Ticket.open(command.title(), command.description(), command.priority(),
+                requester.id(), clock.instant());
         return repository.save(ticket);
     }
 
     @Transactional(readOnly = true)
-    public Ticket getById(Long id) {
-        return repository.findById(id).orElseThrow(() -> new TicketNotFoundException(id));
+    public Ticket getById(Long id, Requester requester) {
+        return repository.findById(id)
+                .filter(ticket -> requester.staff() || ticket.isReportedBy(requester.id()))
+                .orElseThrow(() -> new TicketNotFoundException(id));   // same answer for "missing" and "not yours"
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Ticket> search(TicketSearchCriteria criteria, Pageable pageable, Requester requester) {
+        // customers are forced to their own tickets; staff may optionally filter by reporter
+        UUID reporter = requester.staff() ? criteria.reporterId() : requester.id();
+
+        var stable = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                pageable.getSort().and(Sort.by(Sort.Direction.DESC, "id")));
+        return repository.findAll(
+                TicketSpecifications.withFilters(criteria.status(), criteria.priority(), reporter), stable);
     }
 
     @Transactional
-    public Ticket changeStatus(Long id, TicketStatus next) {
+    public Ticket changeStatus(Long id, TicketStatus next, Requester requester) {
+        if (!requester.staff()) {
+            throw new OperationNotAllowedException("Only support staff can change a ticket's status");
+        }
         var ticket = repository.findById(id).orElseThrow(() -> new TicketNotFoundException(id));
         ticket.changeStatus(next);
         return ticket;
@@ -51,6 +70,6 @@ public class TicketService {
                 pageable.getPageSize(),
                 pageable.getSort().and(Sort.by(Sort.Direction.DESC, "id")));
         return repository.findAll(
-                TicketSpecifications.withFilters(criteria.status(), criteria.priority()), stable);
+                TicketSpecifications.withFilters(criteria.status(), criteria.priority(), null), stable);
     }
 }

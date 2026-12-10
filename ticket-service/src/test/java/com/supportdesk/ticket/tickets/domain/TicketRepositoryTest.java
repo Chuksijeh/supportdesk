@@ -11,6 +11,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,7 +32,7 @@ class TicketRepositoryTest {
     @Test
     void savesAndLoadsATicket() {
         var saved = repository.saveAndFlush(
-                Ticket.open("Printer is on fire", "Smoke visible", TicketPriority.HIGH, now));
+                Ticket.open("Printer is on fire", "Smoke visible", TicketPriority.HIGH, UUID.randomUUID(), now));
 
         assertThat(saved.getId()).isNotNull();
         var loaded = repository.findById(saved.getId()).orElseThrow();
@@ -42,7 +43,7 @@ class TicketRepositoryTest {
 
     @Test
     void findsTicketsByStatus() {
-        repository.saveAndFlush(Ticket.open("First", null, TicketPriority.LOW, now));
+        repository.saveAndFlush(Ticket.open("First", null, TicketPriority.LOW, UUID.randomUUID(), now));
 
         assertThat(repository.findByStatus(TicketStatus.OPEN)).hasSize(1);
         assertThat(repository.findByStatus(TicketStatus.CLOSED)).isEmpty();
@@ -50,15 +51,15 @@ class TicketRepositoryTest {
 
     @Test
     void specificationFiltersByStatusAndPriority() {
-        repository.save(Ticket.open("A", null, TicketPriority.HIGH, now));
-        var b = repository.save(Ticket.open("B", null, TicketPriority.LOW, now));
+        repository.save(Ticket.open("A", null, TicketPriority.HIGH, UUID.randomUUID(), now));
+        var b = repository.save(Ticket.open("B", null, TicketPriority.LOW, UUID.randomUUID(), now));
         b.changeStatus(TicketStatus.IN_PROGRESS);
         repository.flush();
 
         var open = repository.findAll(
-                TicketSpecifications.withFilters(TicketStatus.OPEN, null), PageRequest.of(0, 10));
+                TicketSpecifications.withFilters(TicketStatus.OPEN, null, null), PageRequest.of(0, 10));
         var low = repository.findAll(
-                TicketSpecifications.withFilters(null, TicketPriority.LOW), PageRequest.of(0, 10));
+                TicketSpecifications.withFilters(null, TicketPriority.LOW, null), PageRequest.of(0, 10));
 
         assertThat(open.getContent()).extracting(Ticket::getTitle).containsExactly("A");
         assertThat(low.getContent()).extracting(Ticket::getTitle).containsExactly("B");

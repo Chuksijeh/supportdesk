@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,7 +19,7 @@ class TicketTest {
 
     @Test
     void newTicketStartsOpenWithTrimmedTitle() {
-        var ticket = Ticket.open("  Printer is on fire  ", "Smoke visible", TicketPriority.HIGH, NOW);
+        var ticket = Ticket.open("  Printer is on fire  ", "Smoke visible", TicketPriority.HIGH, UUID.randomUUID(), NOW);
 
         assertThat(ticket.getStatus()).isEqualTo(TicketStatus.OPEN);
         assertThat(ticket.getTitle()).isEqualTo("Printer is on fire");
@@ -31,14 +32,30 @@ class TicketTest {
     @NullAndEmptySource
     @ValueSource(strings = {" ", "\t", "\n"})
     void blankTitleIsRejected(String title) {
-        assertThatThrownBy(() -> Ticket.open(title, null, TicketPriority.LOW, NOW))
+        assertThatThrownBy(() -> Ticket.open(title, null, TicketPriority.LOW, UUID.randomUUID(), NOW))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("title");
     }
 
     @Test
     void missingPriorityIsRejected() {
-        assertThatThrownBy(() -> Ticket.open("Title", null, null, NOW))
+        assertThatThrownBy(() -> Ticket.open("Title", null, null, UUID.randomUUID(), NOW))
+                .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void newTicketRecordsItsReporter() {
+        var reporter = java.util.UUID.randomUUID();
+
+        var ticket = Ticket.open("Title", null, TicketPriority.LOW, reporter, NOW);
+
+        assertThat(ticket.isReportedBy(reporter)).isTrue();
+        assertThat(ticket.isReportedBy(java.util.UUID.randomUUID())).isFalse();
+    }
+
+    @Test
+    void missingReporterIsRejected() {
+        assertThatThrownBy(() -> Ticket.open("Title", null, TicketPriority.LOW, null, NOW))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -71,7 +88,7 @@ class TicketTest {
     }
 
     private static Ticket ticketIn(TicketStatus status) {
-        var ticket = Ticket.open("Title", null, TicketPriority.MEDIUM, NOW);
+        var ticket = Ticket.open("Title", null, TicketPriority.MEDIUM, UUID.randomUUID(), NOW);
         ReflectionTestUtils.setField(ticket, "status", status);
         return ticket;
     }
