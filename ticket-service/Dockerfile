@@ -1,5 +1,5 @@
 # ---------- Stage 1: build ----------
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:24-jdk AS build
 WORKDIR /workspace
 
 # Copy build definition first so dependency downloads are cached
@@ -14,7 +14,7 @@ RUN --mount=type=cache,target=/root/.gradle \
 RUN java -Djarmode=tools -jar build/libs/app.jar extract --layers --destination build/extracted
 
 # ---------- Stage 2: runtime ----------
-FROM eclipse-temurin:21-jre AS runtime
+FROM eclipse-temurin:24-jre AS runtime
 
 # curl is only needed for the container HEALTHCHECK
 RUN apt-get update \
