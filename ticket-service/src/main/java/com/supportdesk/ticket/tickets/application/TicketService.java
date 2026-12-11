@@ -1,6 +1,7 @@
 package com.supportdesk.ticket.tickets.application;
 
 import com.supportdesk.ticket.tickets.domain.Ticket;
+import com.supportdesk.ticket.tickets.domain.TicketEvent;
 import com.supportdesk.ticket.tickets.domain.TicketRepository;
 import com.supportdesk.ticket.tickets.domain.TicketSpecifications;
 import com.supportdesk.ticket.tickets.domain.TicketStatus;
@@ -18,32 +19,37 @@ import java.util.UUID;
 public class TicketService {
 
     private final TicketRepository repository;
+    private final DomainEventPublisher events;
     private final Clock clock;
 
-    public TicketService(TicketRepository repository, Clock clock) {
+    public TicketService(TicketRepository repository, DomainEventPublisher events, Clock clock) {
         this.repository = repository;
+        this.events = events;
         this.clock = clock;
     }
 
     @Transactional
     public Ticket open(OpenTicketCommand command, Requester requester) {
-        var ticket = Ticket.open(command.title(), command.description(), command.priority(),
-                requester.id(), clock.instant());
-        return repository.save(ticket);
+        var ticket = repository.save(Ticket.open(
+                command.title(), command.description(), command.priority(),
+                requester.id(), clock.instant()));
+
+        events.publish(new TicketEvent.Opened(
+                UUID.randomUUID(), clock.instant(), ticket.getId(),
+                ticket.getReporterId(), ticket.getTitle(), ticket.getPriority()));
+        return ticket;
     }
 
     @Transactional(readOnly = true)
     public Ticket getById(Long id, Requester requester) {
         return repository.findById(id)
                 .filter(ticket -> requester.staff() || ticket.isReportedBy(requester.id()))
-                .orElseThrow(() -> new TicketNotFoundException(id));   // same answer for "missing" and "not yours"
+                .orElseThrow(() -> new TicketNotFoundException(id));
     }
 
     @Transactional(readOnly = true)
     public Page<Ticket> search(TicketSearchCriteria criteria, Pageable pageable, Requester requester) {
-        // customers are forced to their own tickets; staff may optionally filter by reporter
         UUID reporter = requester.staff() ? criteria.reporterId() : requester.id();
-
         var stable = PageRequest.of(
                 pageable.getPageNumber(),
                 pageable.getPageSize(),
@@ -58,18 +64,13 @@ public class TicketService {
             throw new OperationNotAllowedException("Only support staff can change a ticket's status");
         }
         var ticket = repository.findById(id).orElseThrow(() -> new TicketNotFoundException(id));
-        ticket.changeStatus(next);
-        return ticket;
-    }
+        var from = ticket.getStatus();
 
-    @Transactional(readOnly = true)
-    public Page<Ticket> search(TicketSearchCriteria criteria, Pageable pageable) {
-        // id as final tie-breaker makes paging deterministic
-        var stable = PageRequest.of(
-                pageable.getPageNumber(),
-                pageable.getPageSize(),
-                pageable.getSort().and(Sort.by(Sort.Direction.DESC, "id")));
-        return repository.findAll(
-                TicketSpecifications.withFilters(criteria.status(), criteria.priority(), null), stable);
+        ticket.changeStatus(next);   // throws if the transition is illegal: no event is published then
+
+        events.publish(new TicketEvent.StatusChanged(
+                UUID.randomUUID(), clock.instant(), ticket.getId(),
+                ticket.getReporterId(), from, next, requester.id()));
+        return ticket;
     }
 }
